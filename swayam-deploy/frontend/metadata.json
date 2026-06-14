@@ -1,0 +1,7 @@
+{
+  "name": "Swayam",
+  "description": "Swayam is an AI-powered bacterial identification system for microscopic images, supporting rapid detection with automated reporting.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user profile information and statistics.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique user ID from Firebase Auth." },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "institution": { "type": "string" },
+        "totalScans": { "type": "number" },
+        "speciesFound": { "type": "number" },
+        "highRiskCases": { "type": "number" },
+        "memberSince": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "ScanResult": {
+      "title": "Bacterial Scan Result",
+      "description": "Detailed analysis of a bacterial microscopic image.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "bacteriaType": { "type": "string", "enum": ["Escherichia coli", "Staphylococcus aureus"] },
+        "confidence": { "type": "number" },
+        "gramType": { "type": "string", "enum": ["Gram Negative", "Gram Positive"] },
+        "shape": { "type": "string", "enum": ["Rod", "Cocci"] },
+        "tag": { "type": "string", "enum": ["Pathogenic", "Non-Pathogenic"] },
+        "bacteriaId": { "type": "string", "description": "BID-XXXX" },
+        "rfid": { "type": "string", "description": "Unique report ID" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "stainType": { "type": "string" },
+        "magnification": { "type": "string" },
+        "notes": { "type": "string" },
+        "colonyEstimate": { "type": "number" },
+        "riskLevel": { "type": "string", "enum": ["Low", "Medium", "High"] }
+      },
+      "required": ["userId", "timestamp", "bacteriaType", "confidence"]
+    },
+    "TrainingSample": {
+      "title": "Training Sample",
+      "description": "User-provided labeled image for few-shot learning.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "imageUrl": { "type": "string", "description": "Base64 encoded image data." },
+        "label": { "type": "string", "enum": ["Escherichia coli", "Staphylococcus aureus"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "imageUrl", "label", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile document."
+    },
+    "/scans/{scanId}": {
+      "schema": "ScanResult",
+      "description": "Individual bacterial scan result."
+    },
+    "/training_samples/{sampleId}": {
+      "schema": "TrainingSample",
+      "description": "User-provided training sample."
+    }
+  }
+}

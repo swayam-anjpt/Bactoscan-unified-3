@@ -1,0 +1,113 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (uid)
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - displayName: string
+    //   - institution: string
+    //   - totalScans: number
+    //   - speciesFound: number
+    //   - highRiskCases: number
+    //   - memberSince: timestamp
+    //
+    // Collection: scans
+    // Document ID: scanId (auto-generated)
+    // Fields:
+    //   - userId: string (required)
+    //   - timestamp: string (required)
+    //   - bacteriaType: string (required)
+    //   - confidence: number (required)
+    //   - gramType: string
+    //   - shape: string
+    //   - tag: string
+    //   - bacteriaId: string
+    //   - rfid: string
+    //   - description: string
+    //   - imageUrl: string
+    //   - stainType: string
+    //   - magnification: string
+    //   - notes: string
+    //   - colonyEstimate: number
+    //   - riskLevel: string
+    //
+    // Collection: training_samples
+    // Document ID: sampleId (auto-generated)
+    // Fields:
+    //   - userId: string (required)
+    //   - imageUrl: string (required)
+    //   - label: string (required)
+    //   - timestamp: string (required)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidScan(data) {
+      return data.keys().hasAll(['userId', 'timestamp', 'bacteriaType', 'confidence']) &&
+             data.userId is string &&
+             data.bacteriaType is string &&
+             data.confidence is number &&
+             data.confidence >= 0 && data.confidence <= 1;
+    }
+
+    function isValidTrainingSample(data) {
+      return data.keys().hasAll(['userId', 'imageUrl', 'label', 'timestamp']) &&
+             data.userId is string &&
+             data.imageUrl is string &&
+             data.label is string &&
+             data.timestamp is string &&
+             data.imageUrl.size() < 2000000; // Max 2MB for base64 image
+    }
+
+    // Rules for users collection
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+      allow delete: if false; // Users cannot delete their profiles for audit reasons
+    }
+
+    // Rules for scans collection
+    match /scans/{scanId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && isValidScan(request.resource.data);
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid && isValidScan(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // Rules for training_samples collection
+    match /training_samples/{sampleId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && isValidTrainingSample(request.resource.data);
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid && isValidTrainingSample(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+  }
+}
